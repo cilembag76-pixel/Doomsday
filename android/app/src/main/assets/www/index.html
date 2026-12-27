@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Doomsday Arena</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0a0a12; font-family: 'Trebuchet MS', system-ui, sans-serif; color:#fff; touch-action:none; }
+  canvas { display:block; }
+  #ui { position:fixed; inset:0; pointer-events:none; }
+  #hud { position:absolute; top:0; left:0; right:0; padding:10px 14px; display:none; }
+  .bar-row { display:flex; align-items:center; gap:10px; }
+  .nameplate { font-weight:800; font-size:13px; letter-spacing:1px; text-transform:uppercase; text-shadow:0 2px 6px #000; min-width:70px; }
+  .nameplate.right { text-align:right; }
+  .bar-wrap { flex:1; height:18px; background:rgba(0,0,0,.55); border:2px solid rgba(255,255,255,.25); border-radius:10px; overflow:hidden; position:relative; }
+  .bar { height:100%; width:100%; background:linear-gradient(90deg,#2ee66b,#7dff9a); transition:width .15s; border-radius:8px; }
+  .bar.p2 { background:linear-gradient(90deg,#ff6a5a,#ff3b3b); float:right; }
+  .vs { font-weight:900; font-size:14px; color:#ffd36a; text-shadow:0 2px 8px #000; }
+  #roundInfo { text-align:center; margin-top:6px; font-size:12px; color:#f3e7b3; text-shadow:0 2px 6px #000; letter-spacing:2px; }
+
+  /* Menu */
+  #menu { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:18px 14px 24px; background:radial-gradient(ellipse at top, #2a1a1a 0%, #0a0a12 55%, #050508 100%); overflow-y:auto; pointer-events:auto; }
+  #menu h1 { font-size:38px; line-height:1; margin-top:10px; letter-spacing:2px; text-align:center; color:#f5e6c8; text-shadow:0 4px 18px rgba(255,80,40,.5), 0 2px 0 #7a2a1a; }
+  #menu h1 span { display:block; font-size:16px; color:#ff8a5c; letter-spacing:6px; margin-top:6px; }
+  #menu .sub { margin:10px 0 14px; color:#cbbda3; font-size:13px; text-align:center; }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(90px, 1fr)); gap:12px; width:min(520px, 96vw); margin:10px auto 14px; }
+  .card { background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border:2px solid rgba(255,255,255,.12); border-radius:14px; padding:10px 6px 8px; text-align:center; cursor:pointer; transition:transform .12s, border-color .12s, box-shadow .12s; pointer-events:auto; }
+  .card:active { transform:scale(.97); }
+  .card.selected { border-color:#ffb45a; box-shadow:0 0 18px rgba(255,150,60,.45), inset 0 0 20px rgba(255,120,40,.12); }
+  .portrait { width:72px; height:72px; margin:0 auto 8px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:34px; position:relative; overflow:hidden; }
+  .portrait canvas { width:72px !important; height:72px !important; border-radius:12px; }
+  .card .cname { font-weight:800; font-size:12px; letter-spacing:.5px; text-transform:uppercase; }
+  .card .crole { font-size:10px; color:#d6c7a6; margin-top:3px; }
+  #pickInfo { min-height:38px; margin:4px 0 10px; text-align:center; color:#ffe7b8; font-size:13px; padding:0 10px; }
+  #startBtn { pointer-events:auto; background:linear-gradient(180deg,#ff7a45,#d83d1a); color:#fff; border:none; padding:14px 34px; font-size:18px; font-weight:900; letter-spacing:2px; border-radius:14px; box-shadow:0 8px 24px rgba(216,61,26,.45); cursor:pointer; text-transform:uppercase; }
+  #startBtn:active { transform:translateY(2px); }
+  .hint { margin-top:14px; font-size:11px; color:#9a8f7a; text-align:center; line-height:1.6; max-width:520px; }
+
+  /* Controls */
+  #controls { position:absolute; inset:0; display:none; pointer-events:none; }
+  #joyZone { position:absolute; left:0; bottom:0; width:45%; height:55%; pointer-events:auto; }
+  #joyBase { position:absolute; left:70px; bottom:70px; width:120px; height:120px; margin-left:-60px; margin-bottom:-60px; border-radius:50%; background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.18); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:56px; height:56px; margin-left:-28px; margin-top:-28px; border-radius:50%; background:rgba(255,210,120,.25); border:2px solid rgba(255,210,120,.55); }
+  #btnZone { position:absolute; right:0; bottom:0; width:50%; height:55%; pointer-events:auto; }
+  .atk { position:absolute; width:74px; height:74px; border-radius:50%; border:2px solid rgba(255,255,255,.25); color:#fff; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; box-shadow:0 6px 18px rgba(0,0,0,.35); }
+  .atk:active, .atk.on { transform:scale(.94); filter:brightness(1.25); }
+  #btnPunch { right:130px; bottom:70px; background:rgba(255,170,60,.28); border-color:rgba(255,190,90,.7); }
+  #btnKick  { right:40px;  bottom:120px; background:rgba(80,180,255,.25); border-color:rgba(120,210,255,.7); }
+  #btnPower { right:45px;  bottom:25px; width:84px; height:84px; background:rgba(255,70,70,.25); border-color:rgba(255,110,110,.75); font-size:12px; }
+
+  /* Overlay messages */
+  #msg { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(0,0,0,.45); pointer-events:auto; }
+  #msg h2 { font-size:42px; color:#ffe7a0; text-shadow:0 4px 20px #000; letter-spacing:2px; text-align:center; }
+  #msg p { margin-top:10px; color:#fff; font-size:16px; }
+  #msg .row { display:flex; gap:12px; margin-top:20px; }
+  .uiBtn { pointer-events:auto; background:linear-gradient(180deg,#ffb45a,#e07020); color:#1a1208; border:none; padding:12px 22px; font-size:15px; font-weight:900; border-radius:12px; cursor:pointer; }
+  .uiBtn.alt { background:linear-gradient(180deg,#7a7a86,#4a4a56); color:#fff; }
+  @media (max-width:420px){
+    #menu h1{font-size:32px;}
+    .grid{grid-template-columns:repeat(2, minmax(90px,1fr));}
+    #joyBase{left:62px; bottom:62px;}
+    #btnPunch{right:118px; bottom:62px;}
+    #btnKick{right:30px; bottom:112px;}
+    #btnPower{right:34px; bottom:20px;}
+  }
+</style>
+</head>
+<body>
+<div id="ui">
+  <div id="hud">
+    <div class="bar-row">
+      <div class="nameplate" id="p1Name">HERO</div>
+      <div class="bar-wrap"><div class="bar" id="p1Bar"></div></div>
+      <div class="vs">VS</div>
+      <div class="bar-wrap"><div class="bar p2" id="p2Bar"></div></div>
+      <div class="nameplate right" id="p2Name">ENEMY</div>
+    </div>
+    <div id="roundInfo">FIGHT!</div>
+  </div>
+
+  <div id="controls">
+    <div id="joyZone">
+      <div id="joyBase"><div id="joyKnob"></div></div>
+    </div>
+    <div id="btnZone">
+      <div class="atk" id="btnPunch">PUNCH</div>
+      <div class="atk" id="btnKick">KICK</div>
+      <div class="atk" id="btnPower">POWER</div>
+    </div>
+  </div>
+
+  <div id="msg">
+    <h2 id="msgTitle">K.O.</h2>
+    <p id="msgSub"></p>
+    <div class="row">
+      <button class="uiBtn" id="rematchBtn">Rematch</button>
+      <button class="uiBtn alt" id="menuBtn">Hero Select</button>
+    </div>
+  </div>
+</div>
+
+<div id="menu">
+  <h1>DOOMSDAY ARENA<span>HERO SHOWDOWN</span></h1>
+  <div class="sub">Choose your hero. Defeat the enemy in 3D combat.</div>
+  <div class="grid" id="heroGrid"></div>
+  <div id="pickInfo">Select a hero to begin.</div>
+  <button id="startBtn">FIGHT</button>
+  <div class="hint">Move: joystick / WASD &nbsp;|&nbsp; Punch: J &nbsp;|&nbsp; Kick: K &nbsp;|&nbsp; Power: L / Space<br>Tip: land hits to charge your Power move.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  // -------------------- HERO DATA --------------------
+  const HEROES = [
+    { id:'drdoom',   name:'Dr. Doom',       role:'Ruler of Latveria',  color:0x3f7a4a, accent:0xcfd6d6, skin:0xeac39a, eye:0xff4444, powerName:'Doom Blast',      powerColor:0x88ff88 },
+    { id:'shangchi', name:'Shang-Chi',      role:'Master of Kung Fu',  color:0xc83a2a, accent:0xf2c24a, skin:0xf0c9a0, eye:0x3a2a1a, powerName:'Ten Rings Strike',powerColor:0xffcc55 },
+    { id:'magneto',  name:'Magneto',        role:'Master of Magnetism',color:0x7a3a7a, accent:0xd44a4a, skin:0xf0c9a0, eye:0xddeeff, powerName:'Metal Storm',     powerColor:0xcc88ff },
+    { id:'gambit',   name:'Gambit',         role:"Ragin' Cajun",       color:0x6a3e6a, accent:0xf06aa8, skin:0xf0c9a0, eye:0xff6688, powerName:'Kinetic Cards',   powerColor:0xff77dd },
+    { id:'thor',     name:'Thor',           role:'God of Thunder',     color:0x3a5ea8, accent:0xd8dbe2, skin:0xf2c9a0, eye:0x99ddff, powerName:'Thunder Strike',  powerColor:0x99ddff },
+    { id:'cap',      name:'Captain America',role:'Super Soldier',      color:0x2f5fbf, accent:0xffffff, skin:0xf2c9a0, eye:0x88ccff, powerName:'Shield Throw',    powerColor:0x88ccff },
+    { id:'sue',      name:'Sue Storm',      role:'Invisible Woman',    color:0x2f7fbf, accent:0xe8f6ff, skin:0xf0cfae, eye:0xaaddff, powerName:'Force Blast',     powerColor:0xaaddff },
+    { id:'mrinc',    name:'Mr. Incredible', role:'Super Strong',       color:0xd33a2a, accent:0x1a1a1a, skin:0xf2c9a0, eye:0x6699ff, powerName:'Incredible Smash',powerColor:0xff8844 }
+  ];
+
+  let selectedHero = HEROES[0];
+
+  // -------------------- UI: MENU --------------------
+  const grid = document.getElementById('heroGrid');
+  const pickInfo = document.getElementById('pickInfo');
+  const startBtn = document.getElementById('startBtn');
+  const menu = document.getElementById('menu');
+
+  function makePortrait(hero) {
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0,0,0,96);
+    g.addColorStop(0,'#'+hero.color.toString(16).padStart(6,'0'));
+    g.addColorStop(1,'#111118');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,96,96);
+    // face
+    ctx.fillStyle = '#'+hero.skin.toString(16).padStart(6,'0');
+    ctx.beginPath(); ctx.arc(48,38,18,0,Math.PI*2); ctx.fill();
+
+    if (hero.id === 'drdoom') {
+      // hood
+      ctx.fillStyle = '#2f6a3a';
+      ctx.fillRect(28,16,40,18); ctx.fillRect(28,16,8,26); ctx.fillRect(60,16,8,26);
+      // mask
+      ctx.fillStyle = '#cfd6d6';
+      ctx.fillRect(34,30,28,20);
+      ctx.fillStyle = '#889090'; ctx.fillRect(36,34,8,2); ctx.fillRect(52,34,8,2); ctx.fillRect(44,38,8,6);
+      ctx.fillStyle = '#ff4444'; ctx.fillRect(38,36,4,3); ctx.fillRect(54,36,4,3);
+    } else if (hero.id === 'shangchi') {
+      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(30,18,36,12);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      // headband
+      ctx.fillStyle = '#f2c24a'; ctx.fillRect(30,30,36,4);
+      ctx.fillRect(62,30,6,14);
+    } else if (hero.id === 'magneto') {
+      ctx.fillStyle = '#8a3a8a';
+      ctx.fillRect(28,16,40,16); ctx.fillRect(28,16,8,28); ctx.fillRect(60,16,8,28);
+      ctx.fillStyle = '#d44a4a'; ctx.fillRect(44,12,8,10);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      ctx.fillStyle='#8a3a8a'; ctx.fillRect(34,44,28,6);
+    } else if (hero.id === 'gambit') {
+      ctx.fillStyle = '#4a2a3a'; ctx.fillRect(28,18,40,14);
+      // head sock
+      ctx.fillStyle = '#2a1f4a'; ctx.fillRect(28,20,14,22); ctx.fillRect(54,20,14,22);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,37,6,4); ctx.fillRect(52,37,6,4);
+      // glowing card
+      ctx.fillStyle = '#ff77dd'; ctx.save(); ctx.translate(70,60); ctx.rotate(0.3); ctx.fillRect(-8,-12,14,20); ctx.restore();
+    } else if (hero.id === 'thor') {
+      ctx.fillStyle = '#e6c46a'; ctx.fillRect(28,18,40,14);
+      // wings helmet
+      ctx.fillStyle = '#d8dbe2'; ctx.fillRect(26,24,10,6); ctx.fillRect(60,24,10,6); ctx.fillRect(30,20,36,8);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      ctx.fillStyle = '#e6c46a'; ctx.fillRect(40,48,16,10); // beard
+    } else if (hero.id === 'cap') {
+      ctx.fillStyle = '#2f5fbf'; ctx.fillRect(28,18,40,14); ctx.fillRect(28,18,8,24); ctx.fillRect(60,18,8,24);
+      ctx.fillStyle='#fff'; ctx.fillRect(46,22,4,6); ctx.fillRect(43,25,10,2); // A/star hint
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      // shield hint
+      ctx.strokeStyle='#fff'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(72,68,10,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle='#d44a4a'; ctx.beginPath(); ctx.arc(72,68,6,0,Math.PI*2); ctx.stroke();
+    } else if (hero.id === 'sue') {
+      ctx.fillStyle = '#f2d36a'; ctx.fillRect(28,18,40,12);
+      ctx.fillStyle = '#f2d36a'; ctx.fillRect(26,30,8,26); ctx.fillRect(62,30,8,26);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      // force field bubble
+      ctx.strokeStyle='rgba(170,221,255,0.8)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(48,48,34,0,Math.PI*2); ctx.stroke();
+    } else if (hero.id === 'mrinc') {
+      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(28,18,40,14);
+      ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
+      // jaw
+      ctx.fillStyle = '#d9b08a'; ctx.fillRect(38,48,20,8);
+      // logo
+      ctx.fillStyle='#f2c24a'; ctx.beginPath(); ctx.arc(48,72,7,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#1a1a1a'; ctx.font='bold 10px sans-serif'; ctx.fillText('i',46,75);
+    }
+
+    // body
+    ctx.fillStyle = '#'+hero.color.toString(16).padStart(6,'0');
+    ctx.fillRect(28,58,40,34);
+    ctx.fillStyle = '#'+hero.accent.toString(16).padStart(6,'0');
+    ctx.fillRect(28,70,40,6);
+    return c;
+  }
+
+  function renderGrid() {
+    grid.innerHTML = '';
+    HEROES.forEach(hero => {
+      const card = document.createElement('div');
+      card.className = 'card' + (hero.id === selectedHero.id ? ' selected' : '');
+      const p = document.createElement('div');
+      p.className = 'portrait';
+      p.appendChild(makePortrait(hero));
+      card.appendChild(p);
+      const n = document.createElement('div'); n.className='cname'; n.textContent = hero.name; card.appendChild(n);
+      const r = document.createElement('div'); r.className='crole'; r.textContent = hero.role; card.appendChild(r);
+      card.onclick = () => {
+        selectedHero = hero;
+        pickInfo.textContent = hero.name + ' — Power: ' + hero.powerName;
+        renderGrid();
+      };
+      grid.appendChild(card);
+    });
+  }
+  pickInfo.textContent = selectedHero.name + ' — Power: ' + selectedHero.powerName;
+  renderGrid();
+  let touch = { moveX:0, moveY:0, punch:false, kick:false, power:false };
+  let camShake = 0;
+
+  const hud = document.getElementById('hud');
+  const controls = document.getElementById('controls');
+  const msg = document.getElementById('msg');
+  const msgTitle = document.getElementById('msgTitle');
+  const msgSub = document.getElementById('msgSub');
+
+  function initThree() {
+    if (renderer) return;
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.setClearColor(0x15121a);
+    document.body.insertBefore(renderer.domElement, document.body.firstChild);
+
+    scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x15121a, 18, 55);
+
+    camera = new THREE.PerspectiveCamera(55, window.innerWidth/window.innerHeight, 0.1, 200);
+    camera.position.set(0, 7, 14);
+
+    clock = new THREE.Clock();
+
+    const hemi = new THREE.HemisphereLight(0xffeebb, 0x445566, 0.9);
+    scene.add(hemi);
+    const dir = new THREE.DirectionalLight(0xfff0dd, 1.1);
+    dir.position.set(8, 15, 6);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(1024,1024);
+    dir.shadow.camera.left = -20; dir.shadow.camera.right = 20;
+    dir.shadow.camera.top = 20; dir.shadow.camera.bottom = -20;
+    scene.add(dir);
+    const rim = new THREE.DirectionalLight(0x8899ff, 0.5);
+    rim.position.set(-10, 8, -10);
+    scene.add(rim);
+
+    // Arena
+    const floorGeo = new THREE.CircleGeometry(16, 48);
+    const floorMat = new THREE.MeshStandardMaterial({ color:0x3a3532, roughness:0.95, metalness:0.05 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI/2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const ringGeo = new THREE.RingGeometry(7.8, 8.1, 64);
+    const ringMat = new THREE.MeshBasicMaterial({ color:0xff8844, side:THREE.DoubleSide });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = -Math.PI/2;
+    ring.position.y = 0.02;
+    scene.add(ring);
+
+    // Cracks / details
+    for (let i=0;i<18;i++){
+      const s = 0.3 + Math.random()*1.2;
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(s,0),
+        new THREE.MeshStandardMaterial({color:0x4a4542, roughness:1})
+      );
+      const a = Math.random()*Math.PI*2;
+      const r = 9 + Math.random()*6;
+      rock.position.set(Math.cos(a)*r, s*0.3, Math.sin(a)*r);
+      rock.rotation.set(Math.random(),Math.random(),Math.random());
+      rock.castShadow = true; rock.receiveShadow = true;
+      scene.add(rock);
+    }
+
+    // Pillars
+    [-1,1].forEach(side => {
+      const p = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.7,0.9,4.5,8),
+        new THREE.MeshStandardMaterial({color:0x5a5552, roughness:0.9})
+      );
+      p.position.set(side*10, 2.25, -6);
+      p.castShadow = true; p.receiveShadow = true;
+      scene.add(p);
+      const top = new THREE.Mesh(new THREE.SphereGeometry(0.5,8,8), new THREE.MeshStandardMaterial({color:0xff6633, emissive:0x662200, roughness:0.4}));
+      top.position.set(side*10, 4.7, -6);
+      scene.add(top);
+      const pl = new THREE.PointLight(0xff7744, 0.8, 18);
+      pl.position.set(side*10, 4.5, -5);
+      scene.add(pl);
+    });
+
+    // backdrop ruins
+    for (let i=0;i<8;i++){
+      const b = new THREE.Mesh(
+        new THREE.BoxGeometry(1+Math.random()*2, 1+Math.random()*4, 1+Math.random()*2),
+        new THREE.MeshStandardMaterial({color:0x2e2b30, roughness:1})
+      );
+      const a = Math.random()*Math.PI*2;
+      const r = 13 + Math.random()*5;
+      b.position.set(Math.cos(a)*r, b.geometry.parameters.height/2 - 0.2, Math.sin(a)*r - 4);
+      b.rotation.y = Math.random();
+      b.receiveShadow = true; b.castShadow = true;
+      scene.add(b);
+    }
+
+    window.addEventListener('resize', onResize);
+  }
+
+  function onResize(){
+    if (!renderer) return;
+    camera.aspect = window.innerWidth/window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  // -------------------- CHARACTER BUILDER --------------------
+  function mat(color, opts={}) {
+    return new THREE.MeshStandardMaterial({ color, roughness: opts.roughness ?? 0.7, metalness: opts.metalness ?? 0.1, emissive: opts.emissive ?? 0x000000, emissiveIntensity: opts.emissiveIntensity ?? 0 });
+  }
+  function box(w,h,d,color,opts){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color,opts)); m.castShadow=true; m.receiveShadow=true; return m; }
+  function cyl(rt,rb,h,seg,color,opts){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), mat(color,opts)); m.castShadow=true; m.receiveShadow=true; return m; }
+  function sph(r,sw,sh,color,opts){ const m=new THREE.Mesh(new THREE.SphereGeometry(r,sw,sh), mat(color,opts)); m.castShadow=true; m.receiveShadow=true; return m; }
+
+  function buildHero(hero) {
+    const g = new THREE.Group();
+    const skin = mat(hero.skin);
+    const suit = mat(hero.color);
+    const accent = mat(hero.accent, {metalness:0.3, roughness:0.4});
+    const dark = mat(0x1a1a1f);
+
+    // torso
+    const torso = box(1.1,1.2,0.6, hero.color);
+    torso.position.y = 2.1;
+    g.add(torso);
+
+    // chest emblem
+    const emblem = box(0.35,0.25,0.05, hero.accent, {emissive:hero.accent, emissiveIntensity:0.2});
+    emblem.position.set(0,2.25,0.31);
+    g.add(emblem);
+
+    // belt
+    const belt = box(1.15,0.2,0.65, hero.accent, {metalness:0.4, roughness:0.35});
+    belt.position.y = 1.55;
+    g.add(belt);
+
+    // hips
+    const hips = box(1.0,0.35,0.58, hero.id==='batman'?0x1f1f24:hero.color);
+    hips.position.y = 1.35;
+    g.add(hips);
+
+    const hips = box(1.0,0.35,0.58, (hero.id==="drdoom"||hero.id==="magneto"||hero.id==="shangchi")?0x1f1f24:hero.color);
+    const head = sph(0.42, 16, 16, hero.skin);
+    head.position.y = 3.05;
+    g.add(head);
+
+    // eyes
+    [-1,1].forEach(s => {
+      const eye = sph(0.06,8,8, hero.eye, {emissive:hero.eye, emissiveIntensity:0.8});
+      eye.position.set(s*0.14, 3.1, 0.36);
+      g.add(eye);
+    });
+
+    // hair/helmet details
+    if (hero.id === 'drdoom') {
+      const hood = box(0.92,0.45,0.92, 0x2f6a3a);
+      hood.position.y = 3.25; g.add(hood);
+      [-1,1].forEach(s=>{ const side=box(0.12,0.7,0.85,0x2f6a3a); side.position.set(s*0.42,2.95,0); g.add(side); });
+      const mask = box(0.72,0.55,0.25, 0xcfd6d6, {metalness:0.6, roughness:0.25});
+      mask.position.set(0,2.95,0.38); g.add(mask);
+      [-1,1].forEach(s=>{ const eye = box(0.12,0.05,0.05,0xff4444,{emissive:0xff4444,emissiveIntensity:1}); eye.position.set(s*0.16,3.05,0.52); g.add(eye); });
+      // cape
+      const cape = box(1.0,1.7,0.08, 0x2a5a35);
+      cape.position.set(0,1.85,-0.4); cape.rotation.x=0.18; g.add(cape);
+      g.userData.cape = cape;
+      // shoulder pads
+      [-1,1].forEach(s=>{ const sp=box(0.45,0.2,0.55,0xcfd6d6,{metalness:0.6,roughness:0.25}); sp.position.set(s*0.75,2.72,0); g.add(sp); });
+    } else if (hero.id === 'shangchi') {
+      const hair = box(0.88,0.28,0.88, 0x1a1412);
+      hair.position.y = 3.35; g.add(hair);
+      const headband = box(0.92,0.1,0.92, 0xf2c24a);
+      headband.position.y = 3.22; g.add(headband);
+      const tail = box(0.12,0.5,0.05, 0xf2c24a);
+      tail.position.set(0.45,3.0,-0.2); tail.rotation.z=-0.3; g.add(tail);
+      // wraps
+      [-1,1].forEach(s=>{ const w=box(0.38,0.2,0.38,0xc83a2a); w.position.set(s*0.78,1.95,0); g.add(w); });
+    } else if (hero.id === 'magneto') {
+      const helm = box(0.9,0.55,0.9, 0x7a3a7a, {metalness:0.3, roughness:0.4});
+      helm.position.y = 3.2; g.add(helm);
+      [-1,1].forEach(s=>{ const side=box(0.12,0.55,0.7,0x7a3a7a); side.position.set(s*0.42,3.0,0); g.add(side); });
+      const horn = box(0.18,0.25,0.2, 0xd44a4a);
+      horn.position.set(0,3.55,0.1); g.add(horn);
+      const cape = box(1.0,1.7,0.08, 0x5a1f5a);
+      cape.position.set(0,1.85,-0.4); cape.rotation.x=0.18; g.add(cape);
+      g.userData.cape = cape;
+    } else if (hero.id === 'gambit') {
+      const hair = box(0.9,0.3,0.9, 0x4a2a2a);
+      hair.position.y = 3.32; g.add(hair);
+      // headgear
+      const hgL = box(0.18,0.45,0.75, 0x2a1f4a); hgL.position.set(-0.38,3.05,0); g.add(hgL);
+      const hgR = box(0.18,0.45,0.75, 0x2a1f4a); hgR.position.set(0.38,3.05,0); g.add(hgR);
+      const face = box(0.5,0.28,0.2, hero.skin); face.position.set(0,2.92,0.38); g.add(face);
+      // glowing eyes
+      [-1,1].forEach(s=>{ const e=sph(0.07,8,8,0xff6699,{emissive:0xff6699,emissiveIntensity:1}); e.position.set(s*0.14,3.1,0.36); g.add(e); });
+      // staff on back
+      const staff = cyl(0.05,0.05,3.2,8,0x8a6a4a);
+      staff.position.set(-0.55,2.2,-0.35); staff.rotation.z=0.15; g.add(staff);
+      const cape = box(0.9,1.2,0.06, 0x5a2a5a); cape.position.set(0,1.95,-0.38); cape.rotation.x=0.12; g.add(cape);
+    } else if (hero.id === 'thor') {
+      const hair = box(0.9,0.3,0.9, 0xe6c46a);
+      hair.position.y = 3.32; g.add(hair);
+      const hairBack = box(0.86,0.8,0.2,0xe6c46a); hairBack.position.set(0,2.8,-0.36); g.add(hairBack);
+      const helm = box(0.92,0.18,0.92, 0xd8dbe2, {metalness:0.6, roughness:0.25}); helm.position.y=3.45; g.add(helm);
+      [-1,1].forEach(s=>{ const wing=box(0.45,0.12,0.12,0xd8dbe2,{metalness:0.6,roughness:0.25}); wing.position.set(s*0.62,3.45,0); g.add(wing); });
+      const beard = box(0.45,0.3,0.2,0xe0b85a); beard.position.set(0,2.72,0.36); g.add(beard);
+      // cape
+      const cape = box(1.0,1.7,0.08, 0xc03030); cape.position.set(0,1.85,-0.4); cape.rotation.x=0.18; g.add(cape);
+      g.userData.cape = cape;
+      // hammer on back
+      const handle = cyl(0.05,0.05,1.2,8,0x7a5a3a); handle.position.set(0.55,2.3,-0.35); handle.rotation.z=0.2; g.add(handle);
+      const hammer = box(0.35,0.28,0.28,0xbfc6d0,{metalness:0.7,roughness:0.2}); hammer.position.set(0.65,2.9,-0.35); hammer.rotation.z=0.2; g.add(hammer);
+    } else if (hero.id === 'cap') {
+      const helm = box(0.9,0.45,0.9, 0x2f5fbf);
+      helm.position.y = 3.2; g.add(helm);
+      const a = box(0.18,0.12,0.05, 0xffffff); a.position.set(0,3.28,0.44); g.add(a);
+      [-1,1].forEach(s=>{ const wing=box(0.18,0.08,0.25,0xffffff); wing.position.set(s*0.48,3.05,0.15); g.add(wing); });
+      const face = box(0.5,0.28,0.2, hero.skin); face.position.set(0,2.9,0.38); g.add(face);
+      // shield on back
+      const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.55,0.55,0.08,20), mat(0xd44a4a,{metalness:0.5,roughness:0.3}));
+      shield.rotation.x = Math.PI/2; shield.position.set(-0.2,2.1,-0.45); g.add(shield);
+      const shield2 = new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,0.09,20), mat(0xffffff,{metalness:0.4,roughness:0.3}));
+      shield2.rotation.x = Math.PI/2; shield2.position.set(-0.2,2.1,-0.44); g.add(shield2);
+      const star = box(0.18,0.18,0.1,0x2f5fbf); star.position.set(-0.2,2.1,-0.4); g.add(star);
+    } else if (hero.id === 'sue') {
+      const hair = box(0.9,0.35,0.9, 0xf2d36a);
+      hair.position.y = 3.3; g.add(hair);
+      const hairBack = box(0.88,1.0,0.2,0xf2d36a); hairBack.position.set(0,2.7,-0.36); g.add(hairBack);
+      const hairSideL = box(0.12,0.8,0.5,0xf2d36a); hairSideL.position.set(-0.42,2.85,0.05); g.add(hairSideL);
+      const hairSideR = box(0.12,0.8,0.5,0xf2d36a); hairSideR.position.set(0.42,2.85,0.05); g.add(hairSideR);
+      // suit accents
+      const collar = box(0.9,0.12,0.65,0xe8f6ff); collar.position.y=2.72; g.add(collar);
+      // force field aura ring
+      const aura = new THREE.Mesh(new THREE.TorusGeometry(0.9,0.03,8,32), new THREE.MeshBasicMaterial({color:0xaaddff, transparent:true, opacity:0.35}));
+      aura.position.y = 2.0; aura.rotation.x = Math.PI/2; g.add(aura);
+      g.userData.aura = aura;
+    } else if (hero.id === 'mrinc') {
+      const hair = box(0.92,0.28,0.92, 0x1a1a1a);
+      hair.position.y = 3.35; g.add(hair);
+      const jaw = box(0.55,0.25,0.35, hero.skin); jaw.position.set(0,2.72,0.28); g.add(jaw);
+      // big shoulders
+      [-1,1].forEach(s=>{ const sp=box(0.55,0.3,0.65,0xd33a2a); sp.position.set(s*0.8,2.65,0); g.add(sp); });
+      // logo
+      const logo = new THREE.Mesh(new THREE.CircleGeometry(0.16,16), new THREE.MeshBasicMaterial({color:0xf2c24a}));
+      logo.position.set(0,2.25,0.33); g.add(logo);
+      const logoDot = box(0.05,0.05,0.02,0x1a1a1a); logoDot.position.set(0,2.3,0.34); g.add(logoDot);
+      const logoLine = box(0.05,0.12,0.02,0x1a1a1a); logoLine.position.set(0,2.2,0.34); g.add(logoLine);
+    }
+    // arms
+    g.userData.leftArm = buildArm(hero, -1);
+    g.userData.rightArm = buildArm(hero, 1);
+    g.add(g.userData.leftArm.group);
+    g.add(g.userData.rightArm.group);
+
+    // legs
+    g.userData.leftLeg = buildLeg(hero, -1);
+    g.userData.rightLeg = buildLeg(hero, 1);
+    g.add(g.userData.leftLeg.group);
+    g.add(g.userData.rightLeg.group);
+
+    // shadow blob
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.9,24), new THREE.MeshBasicMaterial({color:0x000000, transparent:true, opacity:0.35}));
+    shadow.rotation.x = -Math.PI/2;
+    shadow.position.y = 0.02;
+    g.add(shadow);
+    g.userData.shadow = shadow;
+
+    g.traverse(o=>{ if(o.isMesh){ o.castShadow = true; o.receiveShadow = o.receiveShadow || false; } });
+    shadow.castShadow = false;
+    return g;
+  }
+
+  function buildArm(hero, side) {
+    const group = new THREE.Group();
+    group.position.set(side*0.78, 2.45, 0);
+    const upper = box(0.32,0.7,0.32, hero.color);
+    upper.position.y = -0.35; group.add(upper);
+    const fist = sph(0.22, 10, 10, hero.skin);
+    fist.position.y = -0.78; group.add(fist);
+    // bracer for wonder/batman
+    if (hero.id==='wonder' || hero.id==='batman') {
+      const br = box(0.36,0.18,0.36, hero.accent, {metalness:0.5, roughness:0.25});
+      br.position.y = -0.55; group.add(br);
+    }
+    return { group, upper, fist, side };
+  }
+
+  function buildLeg(hero, side) {
+    const group = new THREE.Group();
+    group.position.set(side*0.3, 1.15, 0);
+    const upper = box(0.34,0.7,0.34, hero.id==='superman'||hero.id==='flash'||hero.id==='wonder'?hero.color:0x2a2a30);
+    upper.position.y = -0.35; group.add(upper);
+    const boot = box(0.38,0.35,0.48, hero.id==='wonder'||hero.id==='flash'||hero.id==='superman'?hero.accent:0x333338);
+    boot.position.set(0,-0.78,0.06); group.add(boot);
+    return { group, upper, boot, side };
+  }
+  // -------------------- FIGHTER --------------------
+  class Fighter {
+    constructor(hero, isPlayer) {
+      this.hero = hero;
+      this.isPlayer = isPlayer;
+      this.mesh = buildHero(hero);
+      this.hp = 100;
+      this.maxHp = 100;
+      this.vel = new THREE.Vector3();
+      this.speed = hero.id==='shangchi' ? 7.2 : ((hero.id==='mrinc' || hero.id==='drdoom') ? 5.2 : 6.0);
+      this.facing = isPlayer ? 1 : -1;
+      this.attackTimer = 0;
+      this.attackType = null;
+      this.cooldown = 0;
+      this.stun = 0;
+      this.dead = false;
+      this.powerCharge = 0;
+      this.powerCooldown = 0;
+      this.onGround = true;
+      this.bob = Math.random()*Math.PI*2;
+      this.hitFlash = 0;
+      scene.add(this.mesh);
+    }
+    pos() { return this.mesh.position; }
+    setPos(x,z) { this.mesh.position.set(x,0,z); }
+    reset(x,z) {
+      this.hp = this.maxHp; this.vel.set(0,0,0); this.setPos(x,z);
+      this.facing = this.isPlayer?1:-1; this.attackTimer=0; this.attackType=null;
+      this.cooldown=0; this.stun=0; this.dead=false; this.powerCharge=0; this.powerCooldown=0;
+      this.mesh.rotation.set(0,0,0); this.mesh.visible=true;
+    }
+    takeHit(dmg, knockX, knockZ, attacker) {
+      if (this.dead) return;
+      this.hp = Math.max(0, this.hp - dmg);
+      this.stun = Math.max(this.stun, 0.25);
+      this.vel.x += knockX;
+      this.vel.z += knockZ;
+      this.hitFlash = 0.15;
+      this.attackTimer = 0; this.attackType = null;
+      camShake = Math.max(camShake, dmg > 12 ? 0.35 : 0.18);
+      spawnHitParticles(this.pos().x, 2.2, this.pos().z, dmg>12 ? this.hero.accent : 0xffddaa);
+      if (this.hp <= 0) { this.dead = true; this.stun = 1.2; }
+      if (attacker) attacker.powerCharge = Math.min(100, attacker.powerCharge + dmg * 1.8);
+      updateHUD();
+    }
+    tryAttack(type) {
+      if (this.dead || this.stun > 0 || this.cooldown > 0 || this.attackTimer > 0) return false;
+      if (type === 'power') {
+        if (this.powerCooldown > 0 || this.powerCharge < 100) return false;
+        this.powerCharge = 0;
+        this.powerCooldown = 6;
+      }
+      this.attackType = type;
+      this.attackTimer = type==='punch' ? 0.28 : type==='kick' ? 0.38 : 0.55;
+      this.cooldown = type==='punch' ? 0.18 : type==='kick' ? 0.28 : 0.4;
+      return true;
+    }
+    update(dt, input, target) {
+      // hit flash
+      if (this.hitFlash > 0) {
+        this.hitFlash -= dt;
+        this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.emissive) o.material.emissive.setHex(0xffffff); });
+      } else {
+        this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.emissive && o.userData._origEmissive===undefined){} });
+        // restore emissives
+        this.mesh.traverse(o=>{
+          if(o.isMesh && o.material && o.material.emissive){
+            // only reset non-eye/emblem emissives roughly
+          }
+        });
+      }
+
+      if (this.dead) {
+        // fall over
+        this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, -Math.PI/2.4, dt*4);
+        this.mesh.position.y = THREE.MathUtils.lerp(this.mesh.position.y, 0.4, dt*3);
+        this.stun -= dt;
+        return;
+      }
+
+      if (this.stun > 0) this.stun -= dt;
+      if (this.cooldown > 0) this.cooldown -= dt;
+      if (this.powerCooldown > 0) this.powerCooldown -= dt;
+
+      // movement
+      let mx = 0, mz = 0;
+      if (this.stun <= 0 && this.attackTimer <= 0) {
+        mx = input.x || 0; mz = input.y || 0;
+        const len = Math.hypot(mx,mz);
+        if (len > 1) { mx/=len; mz/=len; }
+        this.vel.x += (mx * this.speed - this.vel.x) * Math.min(1, dt*10);
+        this.vel.z += (mz * this.speed - this.vel.z) * Math.min(1, dt*10);
+      } else {
+        this.vel.x *= Math.pow(0.001, dt);
+        this.vel.z *= Math.pow(0.001, dt);
+      }
+
+      // apply velocity
+      this.mesh.position.x += this.vel.x * dt;
+      this.mesh.position.z += this.vel.z * dt;
+
+      // arena bounds
+      const p = this.mesh.position;
+      const d = Math.hypot(p.x, p.z);
+      const maxR = 7.6;
+      if (d > maxR) { p.x = p.x/d*maxR; p.z = p.z/d*maxR; }
+
+      // face target
+      if (target) {
+        const dx = target.pos().x - p.x;
+        const dz = target.pos().z - p.z;
+        if (Math.abs(dx) > 0.05) this.facing = dx > 0 ? 1 : -1;
+      }
+      this.mesh.rotation.y = THREE.MathUtils.lerp(this.mesh.rotation.y, this.facing > 0 ? Math.PI/2 : -Math.PI/2, dt*10);
+
+      // bobbing
+      const moving = Math.hypot(this.vel.x, this.vel.z) > 0.4;
+      this.bob += dt * (moving ? 10 : 3);
+      const bobY = Math.sin(this.bob) * (moving ? 0.06 : 0.02);
+      this.mesh.position.y = bobY;
+
+      // limb animation
+      const t = this.bob;
+      const la = this.mesh.userData.leftArm.group;
+      const ra = this.mesh.userData.rightArm.group;
+      const ll = this.mesh.userData.leftLeg.group;
+      const rl = this.mesh.userData.rightLeg.group;
+      const swing = moving ? Math.sin(t)*0.6 : Math.sin(t)*0.08;
+      la.rotation.x = swing;
+      ra.rotation.x = -swing;
+      ll.rotation.x = -swing*0.8;
+      rl.rotation.x = swing*0.8;
+      // reset z
+      la.rotation.z = 0.15; ra.rotation.z = -0.15;
+
+      // attack animation
+      if (this.attackTimer > 0) {
+        this.attackTimer -= dt;
+        const prog = 1 - (this.attackTimer / (this.attackType==='punch'?0.28:this.attackType==='kick'?0.38:0.55));
+        if (this.attackType === 'punch') {
+          const thrust = Math.sin(prog*Math.PI);
+          ra.rotation.x = -1.4 * thrust;
+          ra.position.z = 0.45 * thrust;
+        } else if (this.attackType === 'kick') {
+          const thrust = Math.sin(prog*Math.PI);
+          rl.rotation.x = -1.2 * thrust;
+          rl.position.z = 0.45 * thrust;
+        } else if (this.attackType === 'power') {
+          const thrust = Math.sin(prog*Math.PI);
+          ra.rotation.x = -1.6 * thrust;
+          la.rotation.x = -1.6 * thrust;
+          ra.position.z = 0.35*thrust;
+          la.position.z = 0.35*thrust;
+          if (prog > 0.35 && prog < 0.4) this.firePower(target);
+        }
+        if (this.attackTimer <= 0) {
+          ra.position.z = 0; la.position.z = 0;
+          this.attackType = null;
+        }
+      } else {
+        ra.position.z = 0; la.position.z = 0;
+      }
+
+      // hit flash tint
+      if (this.hitFlash > 0) {
+        this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.color) { o.material._saved = o.material._saved || o.material.color.getHex(); o.material.color.setHex(0xffffff); } });
+      } else {
+        this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material._saved !== undefined) { o.material.color.setHex(o.material._saved); delete o.material._saved; } });
+    firePower(target) {
+      // different powers per hero
+      const dir = this.facing;
+      if (this.hero.id === 'shangchi') {
+        // Ten Rings dash strike
+        this.vel.x += dir * 16;
+        spawnShockwave(this.pos().x + dir*1.2, 1, this.pos().z, 0xffcc55);
+        dealAreaDamage(this, this.pos().x + dir*2.0, this.pos().z, 2.8, 18, dir*8, 1);
+      } else if (this.hero.id === 'mrinc') {
+        // Incredible Smash
+        spawnShockwave(this.pos().x, 0.2, this.pos().z, 0xff8844);
+        camShake = 0.5;
+        dealAreaDamage(this, this.pos().x, this.pos().z, 3.6, 22, dir*5, 2);
+      } else if (this.hero.id === 'drdoom') {
+        // Doom Blast
+        spawnProjectile(this, dir, 0x88ff88, 18);
+        spawnShockwave(this.pos().x + dir*1.0, 1.2, this.pos().z, 0x88ff88);
+      } else if (this.hero.id === 'gambit') {
+        // Kinetic Cards barrage
+        spawnProjectile(this, dir, 0xff77dd, 10);
+        setTimeout(()=>{ if(gameActive && !this.dead) spawnProjectile(this, dir, 0xff99ee, 10); }, 100);
+        setTimeout(()=>{ if(gameActive && !this.dead) spawnProjectile(this, dir, 0xff55cc, 10); }, 200);
+      } else if (this.hero.id === 'magneto') {
+        // Metal Storm
+        spawnShockwave(this.pos().x, 0.3, this.pos().z, 0xcc88ff);
+        spawnProjectile(this, dir, 0xcc88ff, 12);
+        setTimeout(()=>{ if(gameActive && !this.dead) spawnProjectile(this, dir, 0xaa66ff, 12); }, 120);
+        dealAreaDamage(this, this.pos().x + dir*1.5, this.pos().z, 2.5, 10, dir*5, 1);
+      } else if (this.hero.id === 'thor') {
+        // Thunder Strike
+        spawnShockwave(this.pos().x + dir*1.0, 0.2, this.pos().z, 0x99ddff);
+        spawnProjectile(this, dir, 0x99ddff, 18);
+        camShake = 0.35;
+        dealAreaDamage(this, this.pos().x + dir*1.8, this.pos().z, 2.4, 10, dir*6, 1);
+      } else if (this.hero.id === 'cap') {
+        // Shield Throw
+        spawnProjectile(this, dir, 0x88ccff, 20);
+        spawnShockwave(this.pos().x + dir*0.8, 1.2, this.pos().z, 0xffffff);
+      } else if (this.hero.id === 'sue') {
+        // Force Blast
+        spawnShockwave(this.pos().x + dir*1.0, 1.2, this.pos().z, 0xaaddff);
+        dealAreaDamage(this, this.pos().x + dir*1.8, this.pos().z, 3.2, 20, dir*10, 2);
+      } else {
+        // fallback
+        spawnShockwave(this.pos().x + dir*1.0, 1.0, this.pos().z, this.hero.powerColor);
+        dealAreaDamage(this, this.pos().x + dir*1.5, this.pos().z, 2.5, 16, dir*6, 1);
+      }
+    }
+  }
+
+  function spawnProjectile(owner, dir, color, dmg) {
+    const geo = new THREE.SphereGeometry(0.28, 10, 10);
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color}));
+    m.position.set(owner.pos().x + dir*1.2, 2.2, owner.pos().z);
+    scene.add(m);
+    const glow = new THREE.PointLight(color, 1.2, 6);
+    m.add(glow);
+    projectiles.push({ mesh:m, vx: dir*14, life:1.2, owner, dmg, color });
+  }
+
+  function spawnShockwave(x,y,z,color) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.3,0.6,32),
+      new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.9, side:THREE.DoubleSide})
+    );
+    ring.position.set(x,y+0.05,z);
+    ring.rotation.x = -Math.PI/2;
+    scene.add(ring);
+    particles.push({ mesh:ring, life:0.6, max:0.6, type:'shock', color });
+  }
+
+  function spawnHitParticles(x,y,z,color) {
+    for(let i=0;i<10;i++){
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12,0.12,0.12),
+        new THREE.MeshBasicMaterial({color})
+      );
+      m.position.set(x+(Math.random()-0.5)*0.6, y+(Math.random()-0.5)*0.8, z+(Math.random()-0.5)*0.6);
+      scene.add(m);
+      particles.push({
+        mesh:m, life:0.5+Math.random()*0.3, max:0.8, type:'bit',
+        vx:(Math.random()-0.5)*5, vy:Math.random()*4+1, vz:(Math.random()-0.5)*5
+      });
+    }
+  }
+
+  function dealAreaDamage(owner, x, z, radius, dmg, knockX, knockY) {
+    [player, enemy].forEach(t => {
+      if (!t || t === owner || t.dead) return;
+      const dx = t.pos().x - x;
+      const dz = t.pos().z - z;
+      const dist = Math.hypot(dx,dz);
+      if (dist < radius) {
+        t.takeHit(dmg, knockX, knockY, owner);
+      }
+    });
+  }
+
+  function checkMeleeHit(attacker, defender) {
+    if (!attacker.attackType || attacker.attackTimer <= 0 || defender.dead) return;
+    const type = attacker.attackType;
+    if (type === 'power') return; // power handled separately
+    const reach = type === 'kick' ? 2.0 : 1.7;
+    const dx = defender.pos().x - attacker.pos().x;
+    const dz = defender.pos().z - attacker.pos().z;
+    const dist = Math.hypot(dx,dz);
+    const facingRight = attacker.facing > 0;
+    const inFront = facingRight ? dx > -0.2 : dx < 0.2;
+    // only hit during active window
+    const prog = 1 - (attacker.attackTimer / (type==='punch'?0.28:0.38));
+    if (dist < reach && inFront && prog > 0.25 && prog < 0.7) {
+      if (attacker._didHitThisSwing) return;
+      attacker._didHitThisSwing = true;
+      const dmg = type==='punch' ? 8 : 12;
+      defender.takeHit(dmg, attacker.facing * (type==='kick'?7:5), 0, attacker);
+    }
+  }
+
+  function resetSwingFlag(f) { if (f.attackTimer <= 0) f._didHitThisSwing = false; }
+
+  function updateProjectiles(dt) {
+    for (let i=projectiles.length-1;i>=0;i--){
+      const p = projectiles[i];
+      p.life -= dt;
+      p.mesh.position.x += p.vx * dt;
+      // hit check
+      [player, enemy].forEach(t => {
+        if (!t || t === p.owner || t.dead) return;
+        const dx = t.pos().x - p.mesh.position.x;
+        const dz = t.pos().z - p.mesh.position.z;
+        const dy = 2.0 - p.mesh.position.y;
+        if (Math.hypot(dx,dy,dz) < 1.2) {
+          t.takeHit(p.dmg, Math.sign(p.vx)*6, 0, p.owner);
+          p.life = 0;
+        }
+      });
+      if (Math.abs(p.mesh.position.x) > 20 || p.life <= 0) {
+        scene.remove(p.mesh);
+        projectiles.splice(i,1);
+      }
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i=particles.length-1;i>=0;i--){
+      const p = particles[i];
+      p.life -= dt;
+      if (p.type === 'shock') {
+        const k = 1 - (p.life/p.max);
+        const s = 1 + k*5;
+        p.mesh.scale.set(s,s,s);
+        p.mesh.material.opacity = p.life/p.max;
+      } else {
+        p.vy -= 12*dt;
+        p.mesh.position.x += p.vx*dt;
+        p.mesh.position.y += p.vy*dt;
+        p.mesh.position.z += p.vz*dt;
+        if (p.mesh.position.y < 0.1) { p.mesh.position.y = 0.1; p.vy *= -0.3; }
+        p.mesh.rotation.x += dt*4;
+      }
+      if (p.life <= 0) { scene.remove(p.mesh); particles.splice(i,1); }
+    }
+  }
+  // -------------------- HUD --------------------
+  const p1Bar = document.getElementById('p1Bar');
+  const p2Bar = document.getElementById('p2Bar');
+  const p1Name = document.getElementById('p1Name');
+  const p2Name = document.getElementById('p2Name');
+  const roundInfo = document.getElementById('roundInfo');
+
+  function updateHUD() {
+    if (!player || !enemy) return;
+    p1Bar.style.width = Math.max(0, player.hp) + '%';
+    p2Bar.style.width = Math.max(0, enemy.hp) + '%';
+    p1Name.textContent = player.hero.name;
+    p2Name.textContent = enemy.hero.name;
+    const ready = player.powerCharge >= 100 && player.powerCooldown <= 0;
+    roundInfo.textContent = ready ? 'POWER READY!' : ('Power: ' + Math.floor(player.powerCharge) + '%');
+    roundInfo.style.color = ready ? '#7dffea' : '#f3e7b3';
+    const pb = document.getElementById('btnPower');
+    pb.style.boxShadow = ready ? '0 0 22px rgba(120,255,220,.9)' : '0 6px 18px rgba(0,0,0,.35)';
+    pb.style.borderColor = ready ? 'rgba(140,255,230,.95)' : 'rgba(255,110,110,.75)';
+  }
+
+  // -------------------- INPUT --------------------
+  window.addEventListener('keydown', e => { keys[e.key.toLowerCase()] = true; if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault(); });
+  window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+  function getKeyboardInput() {
+    let x=0,y=0;
+    if (keys['a'] || keys['arrowleft']) x -= 1;
+    if (keys['d'] || keys['arrowright']) x += 1;
+    if (keys['w'] || keys['arrowup']) y -= 1;
+    if (keys['s'] || keys['arrowdown']) y += 1;
+    return {x,y};
+  }
+
+  function handleActionPress() {
+    if (!player || !gameActive) return;
+    if (keys['j']) { player.tryAttack('punch'); keys['j']=false; }
+    if (keys['k']) { player.tryAttack('kick'); keys['k']=false; }
+    if (keys['l'] || keys[' ']) { player.tryAttack('power'); keys['l']=false; keys[' ']=false; }
+  }
+
+  // Joystick
+  const joyZone = document.getElementById('joyZone');
+  const joyBase = document.getElementById('joyBase');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyId = null; let joyCenter = null;
+
+  function setKnob(dx,dy){
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+  joyZone.addEventListener('pointerdown', e => {
+    joyZone.setPointerCapture(e.pointerId);
+    joyId = e.pointerId;
+    const r = joyBase.getBoundingClientRect();
+    joyCenter = { x: r.left + r.width/2, y: r.top + r.height/2 };
+    handleJoy(e);
+  });
+  joyZone.addEventListener('pointermove', e => { if (e.pointerId===joyId) handleJoy(e); });
+  function endJoy(e){
+    if (e.pointerId!==joyId) return;
+    joyId = null; joyCenter=null; touch.moveX=0; touch.moveY=0; setKnob(0,0);
+  }
+  joyZone.addEventListener('pointerup', endJoy);
+  joyZone.addEventListener('pointercancel', endJoy);
+  function handleJoy(e){
+    if (!joyCenter) return;
+    let dx = e.clientX - joyCenter.x;
+    let dy = e.clientY - joyCenter.y;
+    const max = 42;
+    const dist = Math.hypot(dx,dy);
+    if (dist > max) { dx = dx/dist*max; dy = dy/dist*max; }
+    setKnob(dx,dy);
+    touch.moveX = dx/max;
+    touch.moveY = dy/max;
+  }
+
+  // Buttons
+  function bindBtn(id, fn){
+    const el = document.getElementById(id);
+    el.addEventListener('pointerdown', e=>{ e.preventDefault(); el.classList.add('on'); fn(); });
+    el.addEventListener('pointerup', e=>{ e.preventDefault(); el.classList.remove('on'); });
+    el.addEventListener('pointercancel', e=>{ el.classList.remove('on'); });
+    el.addEventListener('pointerleave', e=>{ el.classList.remove('on'); });
+  }
+  bindBtn('btnPunch', ()=> player && player.tryAttack('punch'));
+  bindBtn('btnKick', ()=> player && player.tryAttack('kick'));
+  bindBtn('btnPower', ()=> player && player.tryAttack('power'));
+
+  // Prevent scroll on mobile
+  document.addEventListener('touchmove', e=>{ if(gameActive) e.preventDefault(); }, {passive:false});
+
+  // -------------------- AI --------------------
+  function aiInput(self, target) {
+    if (!target || target.dead || self.dead) return {x:0,y:0};
+    const dx = target.pos().x - self.pos().x;
+    const dz = target.pos().z - self.pos().z;
+    const dist = Math.hypot(dx,dz);
+    let x=0,y=0;
+    const want = 1.8;
+    if (dist > want + 0.2) { x += dx/dist; y += dz/dist; }
+    else if (dist < want - 0.4) { x -= dx/dist*0.6; y -= dz/dist*0.6; }
+    else {
+      // strafe a bit
+      y += Math.sin(performance.now()*0.002 + self.bob) * 0.6;
+    }
+
+    // attack decisions
+    if (self.stun <= 0 && self.cooldown <= 0 && self.attackTimer <= 0) {
+      if (self.powerCharge >= 100 && self.powerCooldown <= 0 && dist < 5 && Math.random() < 0.02) {
+        self.tryAttack('power');
+      } else if (dist < 2.2) {
+        if (Math.random() < 0.035) self.tryAttack(Math.random() < 0.55 ? 'punch' : 'kick');
+      }
+    }
+    return {x,y};
+  }
+
+  // -------------------- GAME FLOW --------------------
+  function pickEnemy(playerHero) {
+    const pool = HEROES.filter(h => h.id !== playerHero.id);
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  function clearEntities() {
+    if (player) { scene.remove(player.mesh); player=null; }
+    if (enemy) { scene.remove(enemy.mesh); enemy=null; }
+    projectiles.forEach(p=>scene.remove(p.mesh)); projectiles.length=0;
+    particles.forEach(p=>scene.remove(p.mesh)); particles.length=0;
+  }
+
+  function startFight() {
+    initThree();
+    clearEntities();
+    const enemyHero = pickEnemy(selectedHero);
+    player = new Fighter(selectedHero, true);
+    enemy = new Fighter(enemyHero, false);
+    player.setPos(-3, 0);
+    enemy.setPos(3, 0);
+    player.facing = 1; enemy.facing = -1;
+
+    menu.style.display = 'none';
+    hud.style.display = 'block';
+    controls.style.display = 'block';
+    msg.style.display = 'none';
+    gameActive = true;
+    roundInfo.textContent = 'FIGHT!';
+    updateHUD();
+    // intro zoom feel
+    camShake = 0.1;
+  }
+
+  function endFight(winner) {
+    gameActive = false;
+    msg.style.display = 'flex';
+    msgTitle.textContent = winner === 'player' ? 'K.O. YOU WIN!' : 'K.O. YOU LOSE!';
+    msgSub.textContent = player.hero.name + ' vs ' + enemy.hero.name;
+  }
+
+  startBtn.addEventListener('click', startFight);
+  document.getElementById('rematchBtn').addEventListener('click', startFight);
+  document.getElementById('menuBtn').addEventListener('click', () => {
+    gameActive = false;
+    msg.style.display = 'none';
+    hud.style.display = 'none';
+    controls.style.display = 'none';
+    menu.style.display = 'flex';
+    if (renderer) {
+      clearEntities();
+    }
+  });
+
+  // -------------------- MAIN LOOP --------------------
+  function animate() {
+    requestAnimationFrame(animate);
+    if (!renderer) return;
+    const dt = Math.min(clock.getDelta(), 0.05);
+
+    if (player && enemy) {
+      // inputs
+      if (gameActive) {
+        handleActionPress();
+        const kb = getKeyboardInput();
+        const inp = { x: kb.x + touch.moveX, y: kb.y + touch.moveY };
+        // clamp
+        const l = Math.hypot(inp.x, inp.y); if (l>1){ inp.x/=l; inp.y/=l; }
+        player.update(dt, inp, enemy);
+
+        const ai = aiInput(enemy, player);
+        enemy.update(dt, ai, player);
+
+        // melee hits
+        checkMeleeHit(player, enemy);
+        checkMeleeHit(enemy, player);
+        resetSwingFlag(player);
+        resetSwingFlag(enemy);
+
+        updateProjectiles(dt);
+        updateParticles(dt);
+
+        // check end
+        if (player.dead && player.stun <= 0) endFight('enemy');
+        if (enemy.dead && enemy.stun <= 0) endFight('player');
+
+        // refresh power HUD
+        if (Math.random() < 0.2) updateHUD();
+        updateHUD();
+      } else {
+        // still update particles a bit
+        updateParticles(dt);
+      }
+
+      // camera
+      const midX = (player.pos().x + enemy.pos().x) / 2;
+      const midZ = (player.pos().z + enemy.pos().z) / 2;
+      const dist = Math.hypot(player.pos().x-enemy.pos().x, player.pos().z-enemy.pos().z);
+      const camZ = 11 + Math.min(5, dist*0.4);
+      const camY = 6.2 + Math.min(2, dist*0.15);
+      const targetCam = new THREE.Vector3(midX*0.4, camY, midZ*0.3 + camZ);
+      camera.position.lerp(targetCam, dt*3);
+      const look = new THREE.Vector3(midX*0.5, 2.0, midZ*0.4);
+      camera.lookAt(look);
+
+      if (camShake > 0) {
+        camShake -= dt*1.2;
+        camera.position.x += (Math.random()-0.5)*camShake;
+        camera.position.y += (Math.random()-0.5)*camShake;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+})();
+</script>
+
+</body>
+</html>
