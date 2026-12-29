@@ -121,6 +121,7 @@
     { id:'thor',     name:'Thor',           role:'God of Thunder',     color:0x3a5ea8, accent:0xd8dbe2, skin:0xf2c9a0, eye:0x99ddff, powerName:'Thunder Strike',  powerColor:0x99ddff },
     { id:'cap',      name:'Captain America',role:'Super Soldier',      color:0x2f5fbf, accent:0xffffff, skin:0xf2c9a0, eye:0x88ccff, powerName:'Shield Throw',    powerColor:0x88ccff },
     { id:'sue',      name:'Sue Storm',      role:'Invisible Woman',    color:0x2f7fbf, accent:0xe8f6ff, skin:0xf0cfae, eye:0xaaddff, powerName:'Force Blast',     powerColor:0xaaddff },
+    { id:'cyclops',  name:'Cyclops',        role:'X-Men Leader',       color:0x2a5fd6, accent:0xf2c23a, skin:0xf0c9a0, eye:0xff3333, powerName:'Optic Blast',     powerColor:0xff4444 },
     { id:'mrinc',    name:'Mr. Incredible', role:'Super Strong',       color:0xd33a2a, accent:0x1a1a1a, skin:0xf2c9a0, eye:0x6699ff, powerName:'Incredible Smash',powerColor:0xff8844 }
   ];
 
@@ -192,6 +193,14 @@
       ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
       // force field bubble
       ctx.strokeStyle='rgba(170,221,255,0.8)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(48,48,34,0,Math.PI*2); ctx.stroke();
+    } else if (hero.id === 'cyclops') {
+      ctx.fillStyle = '#1a1a22'; ctx.fillRect(30,18,36,12);
+      // visor
+      ctx.fillStyle = '#f2c23a'; ctx.fillRect(30,34,36,9);
+      ctx.fillStyle = '#ff3333'; ctx.fillRect(36,36,24,5);
+      // beam hint
+      ctx.fillStyle = 'rgba(255,60,60,0.6)'; ctx.fillRect(48,38,44,4);
+      // X badge on chest drawn later
     } else if (hero.id === 'mrinc') {
       ctx.fillStyle = '#1a1a1a'; ctx.fillRect(28,18,40,14);
       ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
@@ -207,6 +216,10 @@
     ctx.fillRect(28,58,40,34);
     ctx.fillStyle = '#'+hero.accent.toString(16).padStart(6,'0');
     ctx.fillRect(28,70,40,6);
+    if (hero.id === 'cyclops') {
+      ctx.strokeStyle = '#f2c23a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(44,60); ctx.lineTo(52,68); ctx.moveTo(52,60); ctx.lineTo(44,68); ctx.stroke();
+    }
     return c;
   }
 
@@ -371,11 +384,10 @@
     g.add(belt);
 
     // hips
-    const hips = box(1.0,0.35,0.58, hero.id==='batman'?0x1f1f24:hero.color);
+    const hips = box(1.0,0.35,0.58, (hero.id==="drdoom"||hero.id==="magneto"||hero.id==="shangchi")?0x1f1f24:hero.color);
     hips.position.y = 1.35;
     g.add(hips);
 
-    const hips = box(1.0,0.35,0.58, (hero.id==="drdoom"||hero.id==="magneto"||hero.id==="shangchi")?0x1f1f24:hero.color);
     const head = sph(0.42, 16, 16, hero.skin);
     head.position.y = 3.05;
     g.add(head);
@@ -469,6 +481,22 @@
       const aura = new THREE.Mesh(new THREE.TorusGeometry(0.9,0.03,8,32), new THREE.MeshBasicMaterial({color:0xaaddff, transparent:true, opacity:0.35}));
       aura.position.y = 2.0; aura.rotation.x = Math.PI/2; g.add(aura);
       g.userData.aura = aura;
+    } else if (hero.id === 'cyclops') {
+      const hair = box(0.88,0.26,0.88, 0x2a1c14);
+      hair.position.y = 3.36; g.add(hair);
+      const cowl = box(0.9,0.25,0.9, 0x2a5fd6); cowl.position.y = 3.25; g.add(cowl);
+      // visor
+      const visor = box(0.82,0.2,0.3, 0xf2c23a, {metalness:0.5, roughness:0.25});
+      visor.position.set(0,3.08,0.38); g.add(visor);
+      const lens = box(0.58,0.1,0.06, 0xff2222, {emissive:0xff2222, emissiveIntensity:0.9});
+      lens.position.set(0,3.08,0.54); g.add(lens);
+      // gold X harness on chest
+      [-1,1].forEach(s=>{
+        const strap = box(0.1,0.95,0.06, 0xf2c23a, {metalness:0.3, roughness:0.4});
+        strap.position.set(0,2.2,0.31); strap.rotation.z = s*0.45; g.add(strap);
+      });
+      // yellow gloves/boots accent
+      const buckle = box(0.26,0.16,0.08, 0x2a5fd6); buckle.position.set(0,1.55,0.33); g.add(buckle);
     } else if (hero.id === 'mrinc') {
       const hair = box(0.92,0.28,0.92, 0x1a1a1a);
       hair.position.y = 3.35; g.add(hair);
@@ -697,6 +725,9 @@
         this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.color) { o.material._saved = o.material._saved || o.material.color.getHex(); o.material.color.setHex(0xffffff); } });
       } else {
         this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material._saved !== undefined) { o.material.color.setHex(o.material._saved); delete o.material._saved; } });
+      }
+    }
+
     firePower(target) {
       // different powers per hero
       const dir = this.facing;
@@ -739,6 +770,12 @@
         // Force Blast
         spawnShockwave(this.pos().x + dir*1.0, 1.2, this.pos().z, 0xaaddff);
         dealAreaDamage(this, this.pos().x + dir*1.8, this.pos().z, 3.2, 20, dir*10, 2);
+      } else if (this.hero.id === 'cyclops') {
+        // Optic Blast beam
+        spawnProjectile(this, dir, 0xff3333, 20);
+        setTimeout(()=>{ if(gameActive && !this.dead) spawnProjectile(this, dir, 0xff5555, 14); }, 90);
+        spawnShockwave(this.pos().x + dir*0.9, 2.2, this.pos().z, 0xff4444);
+        camShake = 0.25;
       } else {
         // fallback
         spawnShockwave(this.pos().x + dir*1.0, 1.0, this.pos().z, this.hero.powerColor);
@@ -746,6 +783,10 @@
       }
     }
   }
+
+  // -------------------- COMBAT HELPERS --------------------
+  const projectiles = [];
+  const particles = [];
 
   function spawnProjectile(owner, dir, color, dmg) {
     const geo = new THREE.SphereGeometry(0.28, 10, 10);
