@@ -2,67 +2,97 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Doomsday Arena</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#0a0a12; font-family: 'Trebuchet MS', system-ui, sans-serif; color:#fff; touch-action:none; }
-  canvas { display:block; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-touch-callout:none; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0a0a12; font-family: 'Trebuchet MS', system-ui, sans-serif; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; position:fixed; inset:0; }
+  canvas { display:block; touch-action:none; }
+  button { font-family:inherit; touch-action:manipulation; }
   #ui { position:fixed; inset:0; pointer-events:none; }
-  #hud { position:absolute; top:0; left:0; right:0; padding:10px 14px; display:none; }
-  .bar-row { display:flex; align-items:center; gap:10px; }
-  .nameplate { font-weight:800; font-size:13px; letter-spacing:1px; text-transform:uppercase; text-shadow:0 2px 6px #000; min-width:70px; }
+  #hud { position:absolute; top:calc(6px + env(safe-area-inset-top, 0px)); left:calc(10px + env(safe-area-inset-left, 0px)); right:calc(10px + env(safe-area-inset-right, 0px)); padding:6px 10px; display:none; background:rgba(0,0,0,.28); border-radius:12px; }
+  .bar-row { display:flex; align-items:center; gap:8px; }
+  .nameplate { font-weight:800; font-size:12px; letter-spacing:.5px; text-transform:uppercase; text-shadow:0 2px 6px #000; width:74px; flex-shrink:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .nameplate.right { text-align:right; }
-  .bar-wrap { flex:1; height:18px; background:rgba(0,0,0,.55); border:2px solid rgba(255,255,255,.25); border-radius:10px; overflow:hidden; position:relative; }
+  .bar-wrap { flex:1; height:16px; background:rgba(0,0,0,.55); border:2px solid rgba(255,255,255,.25); border-radius:10px; overflow:hidden; position:relative; min-width:40px; }
   .bar { height:100%; width:100%; background:linear-gradient(90deg,#2ee66b,#7dff9a); transition:width .15s; border-radius:8px; }
   .bar.p2 { background:linear-gradient(90deg,#ff6a5a,#ff3b3b); float:right; }
-  .vs { font-weight:900; font-size:14px; color:#ffd36a; text-shadow:0 2px 8px #000; }
-  #roundInfo { text-align:center; margin-top:6px; font-size:12px; color:#f3e7b3; text-shadow:0 2px 6px #000; letter-spacing:2px; }
+  .vs { font-weight:900; font-size:12px; color:#ffd36a; text-shadow:0 2px 8px #000; }
+  #roundInfo { text-align:center; margin-top:4px; font-size:11px; color:#f3e7b3; text-shadow:0 2px 6px #000; letter-spacing:1.5px; }
+  #backMenuBtn { pointer-events:auto; touch-action:manipulation; margin:6px auto 0; display:block; background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.3); font-size:10px; font-weight:700; padding:4px 12px; border-radius:10px; }
 
   /* Menu */
-  #menu { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:18px 14px 24px; background:radial-gradient(ellipse at top, #2a1a1a 0%, #0a0a12 55%, #050508 100%); overflow-y:auto; pointer-events:auto; }
-  #menu h1 { font-size:38px; line-height:1; margin-top:10px; letter-spacing:2px; text-align:center; color:#f5e6c8; text-shadow:0 4px 18px rgba(255,80,40,.5), 0 2px 0 #7a2a1a; }
-  #menu h1 span { display:block; font-size:16px; color:#ff8a5c; letter-spacing:6px; margin-top:6px; }
-  #menu .sub { margin:10px 0 14px; color:#cbbda3; font-size:13px; text-align:center; }
-  .grid { display:grid; grid-template-columns:repeat(3, minmax(90px, 1fr)); gap:12px; width:min(520px, 96vw); margin:10px auto 14px; }
-  .card { background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border:2px solid rgba(255,255,255,.12); border-radius:14px; padding:10px 6px 8px; text-align:center; cursor:pointer; transition:transform .12s, border-color .12s, box-shadow .12s; pointer-events:auto; }
+  #menu { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:calc(12px + env(safe-area-inset-top, 0px)) 12px calc(24px + env(safe-area-inset-bottom, 0px)); background:radial-gradient(ellipse at top, #2a1a1a 0%, #0a0a12 55%, #050508 100%); overflow-y:auto; touch-action:pan-y; -webkit-overflow-scrolling:touch; pointer-events:auto; }
+  #menu h1 { font-size:34px; line-height:1; margin-top:6px; letter-spacing:2px; text-align:center; color:#f5e6c8; text-shadow:0 4px 18px rgba(255,80,40,.5), 0 2px 0 #7a2a1a; }
+  #menu h1 span { display:block; font-size:14px; color:#ff8a5c; letter-spacing:5px; margin-top:5px; }
+  #menu .sub { margin:8px 0 8px; color:#cbbda3; font-size:12px; text-align:center; }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(86px, 1fr)); gap:10px; width:min(520px, 96vw); margin:6px auto 10px; }
+  .card { background:linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.02)); border:2px solid rgba(255,255,255,.12); border-radius:14px; padding:8px 5px 7px; text-align:center; cursor:pointer; touch-action:manipulation; transition:transform .12s, border-color .12s, box-shadow .12s; pointer-events:auto; }
   .card:active { transform:scale(.97); }
   .card.selected { border-color:#ffb45a; box-shadow:0 0 18px rgba(255,150,60,.45), inset 0 0 20px rgba(255,120,40,.12); }
-  .portrait { width:72px; height:72px; margin:0 auto 8px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:34px; position:relative; overflow:hidden; }
-  .portrait canvas { width:72px !important; height:72px !important; border-radius:12px; }
-  .card .cname { font-weight:800; font-size:12px; letter-spacing:.5px; text-transform:uppercase; }
-  .card .crole { font-size:10px; color:#d6c7a6; margin-top:3px; }
-  #pickInfo { min-height:38px; margin:4px 0 10px; text-align:center; color:#ffe7b8; font-size:13px; padding:0 10px; }
-  #startBtn { pointer-events:auto; background:linear-gradient(180deg,#ff7a45,#d83d1a); color:#fff; border:none; padding:14px 34px; font-size:18px; font-weight:900; letter-spacing:2px; border-radius:14px; box-shadow:0 8px 24px rgba(216,61,26,.45); cursor:pointer; text-transform:uppercase; }
+  .portrait { width:64px; height:64px; margin:0 auto 6px; border-radius:12px; display:flex; align-items:center; justify-content:center; position:relative; overflow:hidden; }
+  .portrait canvas { width:64px !important; height:64px !important; border-radius:12px; }
+  .card .cname { font-weight:800; font-size:11px; letter-spacing:.3px; text-transform:uppercase; }
+  .card .crole { font-size:9px; color:#d6c7a6; margin-top:2px; }
+  #pickInfo { min-height:20px; margin:2px 0 10px; text-align:center; color:#ffe7b8; font-size:13px; padding:0 8px; }
+  #startBtn { pointer-events:auto; flex-shrink:0; background:linear-gradient(180deg,#ff7a45,#d83d1a); color:#fff; border:none; padding:15px 46px; font-size:20px; font-weight:900; letter-spacing:2px; border-radius:14px; box-shadow:0 8px 24px rgba(216,61,26,.45); cursor:pointer; text-transform:uppercase; touch-action:manipulation; }
   #startBtn:active { transform:translateY(2px); }
-  .hint { margin-top:14px; font-size:11px; color:#9a8f7a; text-align:center; line-height:1.6; max-width:520px; }
+  .hint { margin-top:10px; font-size:11px; color:#9a8f7a; text-align:center; line-height:1.5; max-width:520px; }
 
   /* Controls */
-  #controls { position:absolute; inset:0; display:none; pointer-events:none; }
-  #joyZone { position:absolute; left:0; bottom:0; width:45%; height:55%; pointer-events:auto; }
-  #joyBase { position:absolute; left:70px; bottom:70px; width:120px; height:120px; margin-left:-60px; margin-bottom:-60px; border-radius:50%; background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.18); }
-  #joyKnob { position:absolute; left:50%; top:50%; width:56px; height:56px; margin-left:-28px; margin-top:-28px; border-radius:50%; background:rgba(255,210,120,.25); border:2px solid rgba(255,210,120,.55); }
-  #btnZone { position:absolute; right:0; bottom:0; width:50%; height:55%; pointer-events:auto; }
-  .atk { position:absolute; width:74px; height:74px; border-radius:50%; border:2px solid rgba(255,255,255,.25); color:#fff; font-weight:900; font-size:13px; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; box-shadow:0 6px 18px rgba(0,0,0,.35); }
-  .atk:active, .atk.on { transform:scale(.94); filter:brightness(1.25); }
-  #btnPunch { right:130px; bottom:70px; background:rgba(255,170,60,.28); border-color:rgba(255,190,90,.7); }
-  #btnKick  { right:40px;  bottom:120px; background:rgba(80,180,255,.25); border-color:rgba(120,210,255,.7); }
-  #btnPower { right:45px;  bottom:25px; width:84px; height:84px; background:rgba(255,70,70,.25); border-color:rgba(255,110,110,.75); font-size:12px; }
+  #controls { position:absolute; inset:0; display:none; pointer-events:none; touch-action:none; }
+  #joyZone { position:absolute; left:0; bottom:0; width:48%; height:62%; pointer-events:auto; touch-action:none; }
+  #joyBase { position:absolute; left:calc(78px + env(safe-area-inset-left, 0px)); bottom:calc(68px + env(safe-area-inset-bottom, 0px)); width:124px; height:124px; margin-left:-62px; margin-bottom:-62px; border-radius:50%; background:rgba(255,255,255,.07); border:2px solid rgba(255,255,255,.22); }
+  #joyKnob { position:absolute; left:50%; top:50%; width:56px; height:56px; margin-left:-28px; margin-top:-28px; border-radius:50%; background:rgba(255,210,120,.3); border:2px solid rgba(255,210,120,.65); }
+  #btnZone { position:absolute; right:0; bottom:0; width:52%; height:62%; pointer-events:none; touch-action:none; }
+  .atk { pointer-events:auto; position:absolute; width:76px; height:76px; border-radius:50%; border:2px solid rgba(255,255,255,.3); color:#fff; font-weight:900; font-size:12px; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; box-shadow:0 6px 18px rgba(0,0,0,.35); touch-action:none; text-shadow:0 1px 4px #000; }
+  .atk:active, .atk.on { transform:scale(.93); filter:brightness(1.3); }
+  #btnPunch { right:calc(132px + env(safe-area-inset-right, 0px)); bottom:calc(66px + env(safe-area-inset-bottom, 0px)); background:rgba(255,170,60,.35); border-color:rgba(255,190,90,.8); }
+  #btnKick  { right:calc(36px + env(safe-area-inset-right, 0px)); bottom:calc(124px + env(safe-area-inset-bottom, 0px)); background:rgba(80,180,255,.32); border-color:rgba(120,210,255,.8); }
+  #btnPower { right:calc(40px + env(safe-area-inset-right, 0px)); bottom:calc(22px + env(safe-area-inset-bottom, 0px)); width:86px; height:86px; background:rgba(255,70,70,.32); border-color:rgba(255,110,110,.85); font-size:12px; }
 
   /* Overlay messages */
-  #msg { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(0,0,0,.45); pointer-events:auto; }
-  #msg h2 { font-size:42px; color:#ffe7a0; text-shadow:0 4px 20px #000; letter-spacing:2px; text-align:center; }
-  #msg p { margin-top:10px; color:#fff; font-size:16px; }
-  #msg .row { display:flex; gap:12px; margin-top:20px; }
-  .uiBtn { pointer-events:auto; background:linear-gradient(180deg,#ffb45a,#e07020); color:#1a1208; border:none; padding:12px 22px; font-size:15px; font-weight:900; border-radius:12px; cursor:pointer; }
+  #msg { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(0,0,0,.55); pointer-events:auto; touch-action:none; z-index:10; }
+  #msg h2 { font-size:36px; color:#ffe7a0; text-shadow:0 4px 20px #000; letter-spacing:2px; text-align:center; }
+  #msg p { margin-top:10px; color:#fff; font-size:15px; text-align:center; }
+  #msg .row { display:flex; gap:12px; margin-top:20px; flex-wrap:wrap; justify-content:center; }
+  .uiBtn { pointer-events:auto; touch-action:manipulation; background:linear-gradient(180deg,#ffb45a,#e07020); color:#1a1208; border:none; padding:13px 22px; font-size:15px; font-weight:900; border-radius:12px; cursor:pointer; }
   .uiBtn.alt { background:linear-gradient(180deg,#7a7a86,#4a4a56); color:#fff; }
-  @media (max-width:420px){
-    #menu h1{font-size:32px;}
-    .grid{grid-template-columns:repeat(2, minmax(90px,1fr));}
-    #joyBase{left:62px; bottom:62px;}
-    #btnPunch{right:118px; bottom:62px;}
-    #btnKick{right:30px; bottom:112px;}
-    #btnPower{right:34px; bottom:20px;}
+
+  #errBox { display:none; position:fixed; left:10px; right:10px; bottom:10px; z-index:50; background:rgba(180,30,30,.95); color:#fff; font-size:12px; padding:10px; border-radius:10px; pointer-events:auto; }
+
+  /* Landscape phones: compact menu so FIGHT stays visible */
+  @media (max-height: 520px) and (orientation: landscape) {
+    #menu { padding-top:6px; }
+    #menu h1 { font-size:24px; margin-top:0; }
+    #menu h1 span { font-size:11px; margin-top:2px; letter-spacing:3px; }
+    #menu .sub { display:none; }
+    .grid { grid-template-columns:repeat(5, minmax(78px, 1fr)); gap:8px; width:min(780px, 96vw); margin:4px auto 6px; }
+    .card { padding:5px 4px 4px; border-radius:10px; }
+    .portrait { width:44px; height:44px; margin-bottom:3px; }
+    .portrait canvas { width:44px !important; height:44px !important; }
+    .card .cname { font-size:9px; }
+    .card .crole { display:none; }
+    #pickInfo { margin:0 0 4px; font-size:11px; min-height:14px; }
+    #startBtn { padding:10px 38px; font-size:17px; }
+    .hint { display:none; }
+    #joyBase { left:80px; bottom:56px; width:108px; height:108px; margin-left:-54px; margin-bottom:-54px; }
+    #btnPunch { right:126px; bottom:50px; }
+    #btnKick { right:28px; bottom:102px; }
+    #btnPower { right:30px; bottom:14px; width:78px; height:78px; }
+  }
+
+  /* Portrait phones */
+  @media (orientation: portrait) {
+    #menu h1 { font-size:28px; }
+    .grid { grid-template-columns:repeat(3, minmax(88px,1fr)); gap:8px; }
+    .portrait { width:56px; height:56px; }
+    .portrait canvas { width:56px !important; height:56px !important; }
+    #joyBase { left:76px; bottom:80px; width:116px; height:116px; }
+    #btnPunch { right:132px; bottom:88px; width:72px; height:72px; }
+    #btnKick { right:26px; bottom:150px; width:72px; height:72px; }
+    #btnPower { right:30px; bottom:44px; width:82px; height:82px; }
+    .nameplate { width:58px; font-size:10px; }
   }
 </style>
 </head>
@@ -77,6 +107,7 @@
       <div class="nameplate right" id="p2Name">ENEMY</div>
     </div>
     <div id="roundInfo">FIGHT!</div>
+    <button id="backMenuBtn" type="button">← MENU</button>
   </div>
 
   <div id="controls">
@@ -106,10 +137,11 @@
   <div class="grid" id="heroGrid"></div>
   <div id="pickInfo">Select a hero to begin.</div>
   <button id="startBtn">FIGHT</button>
-  <div class="hint">Move: joystick / WASD &nbsp;|&nbsp; Punch: J &nbsp;|&nbsp; Kick: K &nbsp;|&nbsp; Power: L / Space<br>Tip: land hits to charge your Power move.</div>
+  <div class="hint">Touch &amp; hold the left side to move · Tap buttons to fight<br>Tip: land hits to charge your Power move.</div>
 </div>
+<div id="errBox"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 (() => {
   // -------------------- HERO DATA --------------------
@@ -122,7 +154,7 @@
     { id:'cap',      name:'Captain America',role:'Super Soldier',      color:0x2f5fbf, accent:0xffffff, skin:0xf2c9a0, eye:0x88ccff, powerName:'Shield Throw',    powerColor:0x88ccff },
     { id:'sue',      name:'Sue Storm',      role:'Invisible Woman',    color:0x2f7fbf, accent:0xe8f6ff, skin:0xf0cfae, eye:0xaaddff, powerName:'Force Blast',     powerColor:0xaaddff },
     { id:'cyclops',  name:'Cyclops',        role:'X-Men Leader',       color:0x2a5fd6, accent:0xf2c23a, skin:0xf0c9a0, eye:0xff3333, powerName:'Optic Blast',     powerColor:0xff4444 },
-    { id:'mrinc',    name:'Mr. Incredible', role:'Super Strong',       color:0xd33a2a, accent:0x1a1a1a, skin:0xf2c9a0, eye:0x6699ff, powerName:'Incredible Smash',powerColor:0xff8844 }
+    { id:'reed',     name:'Reed Richards',  role:'Mr. Fantastic',      color:0x2b58c8, accent:0xf2c23a, skin:0xf0c9a0, eye:0x66aaff, powerName:'Stretch Smash',   powerColor:0x66aaff }
   ];
 
   let selectedHero = HEROES[0];
@@ -201,14 +233,14 @@
       // beam hint
       ctx.fillStyle = 'rgba(255,60,60,0.6)'; ctx.fillRect(48,38,44,4);
       // X badge on chest drawn later
-    } else if (hero.id === 'mrinc') {
-      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(28,18,40,14);
+    } else if (hero.id === 'reed') {
+      ctx.fillStyle = '#3a2a20'; ctx.fillRect(30,18,36,14);
+      // grey temples
+      ctx.fillStyle = '#cfcfd6'; ctx.fillRect(30,22,6,10); ctx.fillRect(60,22,6,10);
       ctx.fillStyle = '#'+hero.eye.toString(16).padStart(6,'0'); ctx.fillRect(38,38,5,3); ctx.fillRect(53,38,5,3);
-      // jaw
-      ctx.fillStyle = '#d9b08a'; ctx.fillRect(38,48,20,8);
-      // logo
-      ctx.fillStyle='#f2c24a'; ctx.beginPath(); ctx.arc(48,72,7,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='#1a1a1a'; ctx.font='bold 10px sans-serif'; ctx.fillText('i',46,75);
+      // 4 badge
+      ctx.fillStyle='#f2c23a'; ctx.beginPath(); ctx.arc(48,72,8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#2b58c8'; ctx.font='bold 12px sans-serif'; ctx.fillText('4',44,76);
     }
 
     // body
@@ -223,6 +255,28 @@
     return c;
   }
 
+  function bindTap(el, fn) {
+    let last = 0;
+    const run = (e) => {
+      const now = Date.now();
+      if (now - last < 300) return;
+      last = now;
+      if (e.cancelable) e.preventDefault();
+      try { fn(e); } catch (err) { showErr(err); }
+    };
+    el.addEventListener('touchend', run, { passive: false });
+    el.addEventListener('click', run);
+  }
+
+  function showErr(err) {
+    const box = document.getElementById('errBox');
+    if (box) {
+      box.style.display = 'block';
+      box.textContent = 'Error: ' + (err && err.message ? err.message : String(err));
+    }
+  }
+  window.addEventListener('error', (e) => showErr(e.error || e.message));
+
   function renderGrid() {
     grid.innerHTML = '';
     HEROES.forEach(hero => {
@@ -234,16 +288,22 @@
       card.appendChild(p);
       const n = document.createElement('div'); n.className='cname'; n.textContent = hero.name; card.appendChild(n);
       const r = document.createElement('div'); r.className='crole'; r.textContent = hero.role; card.appendChild(r);
-      card.onclick = () => {
+      bindTap(card, () => {
         selectedHero = hero;
         pickInfo.textContent = hero.name + ' — Power: ' + hero.powerName;
         renderGrid();
-      };
+      });
       grid.appendChild(card);
     });
   }
   pickInfo.textContent = selectedHero.name + ' — Power: ' + selectedHero.powerName;
   renderGrid();
+
+  // -------------------- THREE SETUP --------------------
+  let renderer, scene, camera, clock;
+  let player, enemy;
+  let gameActive = false;
+  let keys = {};
   let touch = { moveX:0, moveY:0, punch:false, kick:false, power:false };
   let camShake = 0;
 
@@ -497,17 +557,20 @@
       });
       // yellow gloves/boots accent
       const buckle = box(0.26,0.16,0.08, 0x2a5fd6); buckle.position.set(0,1.55,0.33); g.add(buckle);
-    } else if (hero.id === 'mrinc') {
-      const hair = box(0.92,0.28,0.92, 0x1a1a1a);
+    } else if (hero.id === 'reed') {
+      const hair = box(0.9,0.28,0.9, 0x3a2a20);
       hair.position.y = 3.35; g.add(hair);
-      const jaw = box(0.55,0.25,0.35, hero.skin); jaw.position.set(0,2.72,0.28); g.add(jaw);
-      // big shoulders
-      [-1,1].forEach(s=>{ const sp=box(0.55,0.3,0.65,0xd33a2a); sp.position.set(s*0.8,2.65,0); g.add(sp); });
-      // logo
-      const logo = new THREE.Mesh(new THREE.CircleGeometry(0.16,16), new THREE.MeshBasicMaterial({color:0xf2c24a}));
-      logo.position.set(0,2.25,0.33); g.add(logo);
-      const logoDot = box(0.05,0.05,0.02,0x1a1a1a); logoDot.position.set(0,2.3,0.34); g.add(logoDot);
-      const logoLine = box(0.05,0.12,0.02,0x1a1a1a); logoLine.position.set(0,2.2,0.34); g.add(logoLine);
+      // grey temples
+      [-1,1].forEach(s=>{ const t=box(0.12,0.2,0.5,0xcfcfd6); t.position.set(s*0.4,3.2,0.15); g.add(t); });
+      // 4 emblem on chest
+      emblem.visible = false;
+      const badge = new THREE.Mesh(new THREE.CircleGeometry(0.22,20), new THREE.MeshBasicMaterial({color:0xf2c23a}));
+      badge.position.set(0,2.24,0.32); g.add(badge);
+      const four1 = box(0.05,0.28,0.03, 0x2b58c8); four1.position.set(0.06,2.24,0.34); g.add(four1);
+      const four2 = box(0.18,0.05,0.03, 0x2b58c8); four2.position.set(0,2.19,0.34); g.add(four2);
+      const four3 = box(0.05,0.18,0.03, 0x2b58c8); four3.position.set(-0.04,2.27,0.34); four3.rotation.z=-0.45; g.add(four3);
+      // white collar accent
+      const collar = box(0.5,0.08,0.62, 0xf2f2f5); collar.position.y=2.72; g.add(collar);
     }
     // arms
     g.userData.leftArm = buildArm(hero, -1);
@@ -566,7 +629,7 @@
       this.hp = 100;
       this.maxHp = 100;
       this.vel = new THREE.Vector3();
-      this.speed = hero.id==='shangchi' ? 7.2 : ((hero.id==='mrinc' || hero.id==='drdoom') ? 5.2 : 6.0);
+      this.speed = hero.id==='shangchi' ? 7.2 : (hero.id==='drdoom' ? 5.2 : 6.0);
       this.facing = isPlayer ? 1 : -1;
       this.attackTimer = 0;
       this.attackType = null;
@@ -578,6 +641,7 @@
       this.onGround = true;
       this.bob = Math.random()*Math.PI*2;
       this.hitFlash = 0;
+      this.stretchTimer = 0;
       scene.add(this.mesh);
     }
     pos() { return this.mesh.position; }
@@ -720,6 +784,20 @@
         ra.position.z = 0; la.position.z = 0;
       }
 
+      // Reed Richards stretch animation
+      if (this.stretchTimer > 0) {
+        this.stretchTimer -= dt;
+        const k = Math.max(0, this.stretchTimer / 0.5);
+        const stretch = Math.sin((1 - k) * Math.PI);
+        ra.scale.y = 1 + stretch * 4.5;
+        ra.rotation.x = -Math.PI/2;
+        ra.rotation.z = 0;
+        ra.position.z = 0;
+        if (this.stretchTimer <= 0) { this.stretchTimer = 0; ra.scale.y = 1; }
+      } else {
+        ra.scale.y = 1;
+      }
+
       // hit flash tint
       if (this.hitFlash > 0) {
         this.mesh.traverse(o=>{ if(o.isMesh && o.material && o.material.color) { o.material._saved = o.material._saved || o.material.color.getHex(); o.material.color.setHex(0xffffff); } });
@@ -736,11 +814,19 @@
         this.vel.x += dir * 16;
         spawnShockwave(this.pos().x + dir*1.2, 1, this.pos().z, 0xffcc55);
         dealAreaDamage(this, this.pos().x + dir*2.0, this.pos().z, 2.8, 18, dir*8, 1);
-      } else if (this.hero.id === 'mrinc') {
-        // Incredible Smash
-        spawnShockwave(this.pos().x, 0.2, this.pos().z, 0xff8844);
-        camShake = 0.5;
-        dealAreaDamage(this, this.pos().x, this.pos().z, 3.6, 22, dir*5, 2);
+      } else if (this.hero.id === 'reed') {
+        // Stretch Smash: elongate arm and slam from far away
+        this.stretchTimer = 0.5;
+        spawnShockwave(this.pos().x + dir*3.5, 1.5, this.pos().z, 0x66aaff);
+        camShake = 0.4;
+        const foe = (this === player) ? enemy : player;
+        if (foe && !foe.dead) {
+          const dx = (foe.pos().x - this.pos().x) * dir;
+          const dz = Math.abs(foe.pos().z - this.pos().z);
+          if (dx > -0.5 && dx < 7.0 && dz < 2.2) {
+            foe.takeHit(22, dir*9, 1, this);
+          }
+        }
       } else if (this.hero.id === 'drdoom') {
         // Doom Blast
         spawnProjectile(this, dir, 0x88ff88, 18);
@@ -840,7 +926,7 @@
     if (!attacker.attackType || attacker.attackTimer <= 0 || defender.dead) return;
     const type = attacker.attackType;
     if (type === 'power') return; // power handled separately
-    const reach = type === 'kick' ? 2.0 : 1.7;
+    const reach = type === 'kick' ? 2.0 : (attacker.hero.id === 'reed' ? 3.2 : 1.7);
     const dx = defender.pos().x - attacker.pos().x;
     const dz = defender.pos().z - attacker.pos().z;
     const dist = Math.hypot(dx,dz);
@@ -942,7 +1028,7 @@
     if (keys['l'] || keys[' ']) { player.tryAttack('power'); keys['l']=false; keys[' ']=false; }
   }
 
-  // Joystick
+  // Joystick (floating + multi-touch friendly)
   const joyZone = document.getElementById('joyZone');
   const joyBase = document.getElementById('joyBase');
   const joyKnob = document.getElementById('joyKnob');
@@ -952,10 +1038,19 @@
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
   }
   joyZone.addEventListener('pointerdown', e => {
-    joyZone.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    if (joyId !== null) return;
+    try { joyZone.setPointerCapture(e.pointerId); } catch (err) {}
     joyId = e.pointerId;
+    // place joystick at touch position (floating stick)
     const r = joyBase.getBoundingClientRect();
-    joyCenter = { x: r.left + r.width/2, y: r.top + r.height/2 };
+    const hw = r.width/2 || 60;
+    const cx = Math.max(hw+10, Math.min(window.innerWidth*0.4, e.clientX));
+    const cy = Math.max(window.innerHeight*0.35, Math.min(window.innerHeight - hw - 10, e.clientY));
+    joyBase.style.left = cx + 'px';
+    joyBase.style.top = cy + 'px';
+    joyBase.style.bottom = 'auto';
+    joyCenter = { x: cx, y: cy };
     handleJoy(e);
   });
   joyZone.addEventListener('pointermove', e => { if (e.pointerId===joyId) handleJoy(e); });
@@ -969,7 +1064,7 @@
     if (!joyCenter) return;
     let dx = e.clientX - joyCenter.x;
     let dy = e.clientY - joyCenter.y;
-    const max = 42;
+    const max = 44;
     const dist = Math.hypot(dx,dy);
     if (dist > max) { dx = dx/dist*max; dy = dy/dist*max; }
     setKnob(dx,dy);
@@ -977,19 +1072,26 @@
     touch.moveY = dy/max;
   }
 
-  // Buttons
+  // Buttons (multi-touch pointer events)
   function bindBtn(id, fn){
     const el = document.getElementById(id);
-    el.addEventListener('pointerdown', e=>{ e.preventDefault(); el.classList.add('on'); fn(); });
-    el.addEventListener('pointerup', e=>{ e.preventDefault(); el.classList.remove('on'); });
-    el.addEventListener('pointercancel', e=>{ el.classList.remove('on'); });
-    el.addEventListener('pointerleave', e=>{ el.classList.remove('on'); });
+    el.addEventListener('pointerdown', e=>{
+      e.preventDefault();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      el.classList.add('on');
+      try { fn(); } catch (err) { showErr(err); }
+    });
+    const off = e=>{ el.classList.remove('on'); };
+    el.addEventListener('pointerup', off);
+    el.addEventListener('pointercancel', off);
+    el.addEventListener('contextmenu', e => e.preventDefault());
   }
   bindBtn('btnPunch', ()=> player && player.tryAttack('punch'));
   bindBtn('btnKick', ()=> player && player.tryAttack('kick'));
   bindBtn('btnPower', ()=> player && player.tryAttack('power'));
+  window.addEventListener('contextmenu', e => { if (gameActive) e.preventDefault(); });
 
-  // Prevent scroll on mobile
+  // Prevent scroll on mobile during gameplay only (menu must scroll)
   document.addEventListener('touchmove', e=>{ if(gameActive) e.preventDefault(); }, {passive:false});
 
   // -------------------- AI --------------------
@@ -1025,6 +1127,7 @@
   }
 
   function clearEntities() {
+    if (!scene) return;
     if (player) { scene.remove(player.mesh); player=null; }
     if (enemy) { scene.remove(enemy.mesh); enemy=null; }
     projectiles.forEach(p=>scene.remove(p.mesh)); projectiles.length=0;
@@ -1032,7 +1135,11 @@
   }
 
   function startFight() {
+    if (typeof THREE === 'undefined') {
+      throw new Error('3D library (three.min.js) not loaded');
+    }
     initThree();
+    onResize();
     clearEntities();
     const enemyHero = pickEnemy(selectedHero);
     player = new Fighter(selectedHero, true);
@@ -1045,10 +1152,10 @@
     hud.style.display = 'block';
     controls.style.display = 'block';
     msg.style.display = 'none';
+    document.getElementById('errBox').style.display = 'none';
     gameActive = true;
     roundInfo.textContent = 'FIGHT!';
     updateHUD();
-    // intro zoom feel
     camShake = 0.1;
   }
 
@@ -1059,18 +1166,19 @@
     msgSub.textContent = player.hero.name + ' vs ' + enemy.hero.name;
   }
 
-  startBtn.addEventListener('click', startFight);
-  document.getElementById('rematchBtn').addEventListener('click', startFight);
-  document.getElementById('menuBtn').addEventListener('click', () => {
+  function goToMenu() {
     gameActive = false;
     msg.style.display = 'none';
     hud.style.display = 'none';
     controls.style.display = 'none';
     menu.style.display = 'flex';
-    if (renderer) {
-      clearEntities();
-    }
-  });
+    clearEntities();
+  }
+
+  bindTap(startBtn, startFight);
+  bindTap(document.getElementById('rematchBtn'), startFight);
+  bindTap(document.getElementById('menuBtn'), goToMenu);
+  bindTap(document.getElementById('backMenuBtn'), goToMenu);
 
   // -------------------- MAIN LOOP --------------------
   function animate() {

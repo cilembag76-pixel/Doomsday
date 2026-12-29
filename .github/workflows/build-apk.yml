@@ -56,6 +56,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: android/app/build/outputs/apk/debug/app-debug.apk
-          tag_name: v1-cyclops
-          name: Doomsday Arena v1 (with Cyclops)
+          tag_name: v1.2-reed
+          name: Doomsday Arena v1.2 (Reed Richards, Mobile Fix)
           generate_release_notes: false
